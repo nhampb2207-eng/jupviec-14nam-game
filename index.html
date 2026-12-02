@@ -52,6 +52,14 @@ h1 b{color:#b6e86a}
 .conf{position:fixed;top:-20px;width:10px;height:14px;z-index:10;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .err{display:none;background:#fff;color:#b00020;font-weight:700;padding:10px;border-radius:10px;margin:10px 0;font-size:13px}.foot{text-align:center;font-size:11px;opacity:.6;margin-top:18px}
+</style><style>
+#wagain,#fw,.foot{display:none!important}
+#lg{position:fixed;inset:0;z-index:99;background:linear-gradient(160deg,#1870b8,#0d3b6e);display:flex;align-items:center;justify-content:center;padding:20px}
+#lg .lgc{background:#fff;color:#0d3b6e;border-radius:22px;padding:26px 22px;width:100%;max-width:340px;text-align:center;box-shadow:0 12px 40px #0006}
+#lg h2{margin:0 0 6px;font-size:21px}#lg p{margin:0 0 14px;font-size:14px;color:#456}
+#lg input{width:100%;box-sizing:border-box;font-size:22px;letter-spacing:2px;text-align:center;padding:12px;border:2px solid #1870b8;border-radius:12px;outline:0}
+#lg button{margin-top:12px;width:100%;padding:13px;border:0;border-radius:12px;background:#8cc63f;color:#fff;font-size:17px;font-weight:800}
+#lg .lge{color:#d11a4a;font-size:14px;min-height:20px;margin-top:8px}
 </style></head><body><div class="wrap">
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="cake" viewBox="0 0 100 100"><ellipse cx="50" cy="90" rx="40" ry="6" fill="#0002"/><rect x="14" y="56" width="72" height="30" rx="8" fill="#ff8fb3"/><rect x="14" y="56" width="72" height="9" rx="4" fill="#fff"/><path d="M14 62q9 12 18 0t18 0 18 0 18 0v-3H14z" fill="#fff"/><rect x="24" y="38" width="52" height="22" rx="7" fill="#ffd0e0"/><path d="M24 46q8 10 16 0t16 0 16 0 4 0v-4H24z" fill="#fff"/><rect x="47" y="22" width="6" height="16" rx="2" fill="#4cc3ff"/><path d="M50 8c7 7 6 12 0 14-6-2-7-7 0-14z" fill="#ff5c8a"/><path d="M50 12c3 4 3 6 0 7-3-1-3-3 0-7z" fill="#ffd0e0"/><circle cx="30" cy="74" r="3.5" fill="#8cc63f"/><circle cx="50" cy="76" r="3.5" fill="#4cc3ff"/><circle cx="70" cy="74" r="3.5" fill="#8cc63f"/></symbol>
@@ -228,4 +236,52 @@ h1 b{color:#b6e86a}
     b.textContent = "L\u1ED7i: " + e.message;
   }
 }
+</script><div id="lg"><div class="lgc"><h2>Nhập mã đối tác</h2><p>Nhập mã đối tác JupViec của chị. Mỗi chị có 3 lượt quay, hai lượt cách nhau 12 tiếng.</p><input id="lc" placeholder="Mã đối tác" maxlength="9" inputmode="numeric" autocomplete="off"><div class="lge" id="le"></div><button id="lb">Vào chơi</button></div></div>
+<script>
+(function(){
+var API="https://script.google.com/macros/s/AKfycbxVlAwZiBh9a3WgZZUvU4RqvTwBj6s5DC4Jxcfo8tJvgqJJZC2VfPoiMUZrY2zr5dfLhQ/exec",code="",left=0,busy=false,rot=0,nextAt=0,tm=null;
+var $=function(s){return document.querySelector(s)};
+var MAP={"Voucher 100K":[0],"May man":[1,5],"Voucher 50K":[2,6],"+1 luot":[3],"Voucher 20K":[4],"Qua 14 nam":[7],"Chuc ban may man lan sau":[1,5]};
+function call(q){return fetch(API+"?"+q).then(function(r){return r.json()})}
+function setLeft(n){left=n;$("#sp").textContent=n}
+function fmt(ms){var m=Math.ceil(ms/60000),h=Math.floor(m/60);m=m%60;return (h?h+" giờ ":"")+m+" phút"}
+function status(){
+  var w=nextAt-Date.now();
+  if(left<1){$("#wm").textContent="Mã này đã hết lượt quay.";return}
+  if(w>0)$("#wm").textContent="Lượt tiếp theo sau "+fmt(w)+" nữa.";
+  else $("#wm").textContent="Chạm QUAY để thử vận may.";
+}
+function setWait(ms){nextAt=Date.now()+ms;if(tm)clearInterval(tm);tm=setInterval(function(){if(!busy)status()},30000)}
+$("#lb").onclick=function(){
+  var c=$("#lc").value.trim();if(!c)return;
+  $("#le").textContent="Đang kiểm tra...";
+  call("action=login&code="+encodeURIComponent(c)).then(function(r){
+    if(r.ok){code=c;setLeft(r.spinsLeft);setWait(r.waitMs||0);$("#lg").style.display="none";
+      document.querySelectorAll(".tabs button")[1].click();status();}
+    else $("#le").textContent=r.error=="locked"?"Nhập sai nhiều lần. Thử lại sau vài phút.":"Mã không đúng.";
+  }).catch(function(){$("#le").textContent="Không kết nối được. Thử lại."});
+};
+$("#go").onclick=function(){
+  if(busy)return;
+  if(left<1){status();return}
+  if(nextAt-Date.now()>0){status();return}
+  busy=true;$("#wm").textContent="Đang quay...";
+  call("action=spin&code="+encodeURIComponent(code)).then(function(r){
+    if(!r.ok){busy=false;
+      if(r.error=="nospins"){setLeft(0);status()}
+      else if(r.error=="cooldown"){setWait(r.waitMs||0);status()}
+      else $("#wm").textContent="Có lỗi, thử lại.";
+      return}
+    var a=MAP[r.prize]||[1];var idx=a[Math.floor(Math.random()*a.length)];
+    rot=Math.ceil(rot/360)*360+360*6+(360-idx*45);$("#wheel").style.transform="rotate("+rot+"deg)";
+    setTimeout(function(){setLeft(r.spinsLeft);setWait(r.waitMs||0);busy=false;
+      if(/Voucher|Qua 14/.test(r.prize)){var q=r.prize=="Qua 14 nam";$("#mt").textContent="Chúc mừng!";$("#mg").textContent=q?"Quà kỷ niệm 14 năm JupViec":r.prize+" dịch vụ JupViec";$("#mc").textContent="MÃ-GIẢ-"+Math.random().toString(36).slice(2,8).toUpperCase();$("#md").classList.add("on");$("#wm").textContent="Trúng: "+r.prize}
+      else if(r.prize=="+1 luot")$("#wm").textContent="Bạn được thêm 1 lượt quay! Quay tiếp được ngay.";
+      else $("#wm").textContent="Chưa trúng lần này. Chúc bạn may mắn!";
+      if(r.spinsLeft<1)$("#wm").textContent+=" (Hết lượt)";
+      else if(r.waitMs>0)$("#wm").textContent+=" Lượt tiếp theo sau "+fmt(r.waitMs||0)+".";
+    },5300);
+  }).catch(function(){busy=false;$("#wm").textContent="Không kết nối được. Thử lại."});
+};
+})();
 </script></body></html>
